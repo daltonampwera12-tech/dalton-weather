@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DALTON — AMPWERA Weather app</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Inter", sans-serif;
+    }
+
+    :root {
+      --bg: #050711;
+      --bg-soft: #0b0f1f;
+      --bg-softer: #101528;
+      --card: #141a30;
+      --card-soft: #181f38;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.16);
+      --accent-strong: #ffffff;
+      --text: #f5f7ff;
+      --muted: #a3acc7;
+      --border: rgba(255, 255, 255, 0.06);
+      --danger: #ff4b6a;
+      --success: #22c55e;
+      --warning: #facc15;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.55);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+    }
+
+    body.light {
+      --bg: #f4f5fb;
+      --bg-soft: #ffffff;
+      --bg-softer: #ffffff;
+      --card: #ffffff;
+      --card-soft: #f5f6fd;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --accent-strong: #111827;
+      --text: #020617;
+      --muted: #6b7280;
+      --border: rgba(15, 23, 42, 0.08);
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.12);
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b2140 0, #050711 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 18px 12px 28px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 18px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 20% 0, #4f8cff, #22c55e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.18);
+    }
+
+    .brand-text-main {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-text-sub {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: rgba(15,23,42,0.35);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body.light .pill {
+      background: #f9fafb;
+    }
+
+    .pill i {
+      font-size: 11px;
+    }
+
+    .toggle {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle span {
+      font-size: 11px;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.4fr);
+      gap: 14px;
+      padding: 10px 14px 16px;
+    }
+
+    @media (max-width: 900px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, rgba(79,140,255,0.18), transparent 55%);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 14px 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(255,255,255,0.06), transparent 60%);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .search-input-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      background: rgba(15,23,42,0.7);
+    }
+
+    body.light .search-input-wrap {
+      background: #f9fafb;
+    }
+
+    .search-input-wrap i {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .search-input-wrap input {
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      width: 100%;
+    }
+
+    .btn {
+      border-radius: var(--radius-pill);
+      border: none;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(79,140,255,0.35);
+      white-space: nowrap;
+    }
+
+    .btn-secondary {
+      background: rgba(15,23,42,0.7);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    body.light .btn-secondary {
+      background: #f9fafb;
+    }
+
+    .btn i {
+      font-size: 12px;
+    }
+
+    .current-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .location-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .location-name {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .location-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      font-size: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+    }
+
+    body.light .chip {
+      border-color: rgba(15,23,42,0.12);
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .temp-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .temp-now {
+      font-size: 40px;
+      font-weight: 600;
+    }
+
+    .temp-feels {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .condition-text {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .icon-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 24px;
+      background: radial-gradient(circle at 20% 0, rgba(255,255,255,0.9), rgba(79,140,255,0.4));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .icon-circle img {
+      width: 60px;
+      height: 60px;
+    }
+
+    .summary-tag {
+      font-size: 11px;
+      color: var(--muted);
+      max-width: 160px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-card {
+      background: rgba(15,23,42,0.7);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 8px 9px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    body.light .metric-card {
+      background: #f9fafb;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .metric-value {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .metric-sub {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .section-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      margin-top: 4px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .section-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .scroll-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+    }
+
+    .scroll-row::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .scroll-row::-webkit-scrollbar-thumb {
+      background: rgba(148,163,184,0.5);
+      border-radius: 999px;
+    }
+
+    .hour-card, .day-card {
+      min-width: 70px;
+      background: rgba(15,23,42,0.7);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 6px 7px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    body.light .hour-card,
+    body.light .day-card {
+      background: #f9fafb;
+    }
+
+    .hour-time {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .hour-temp {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .hour-icon img,
+    .day-icon img {
+      width: 32px;
+      height: 32px;
+    }
+
+    .day-name {
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .day-range {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .aqi-badge {
+      border-radius: var(--radius-pill);
+      padding: 2px 8px;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .aqi-good {
+      background: rgba(34,197,94,0.12);
+      color: #4ade80;
+    }
+
+    .aqi-moderate {
+      background: rgba(250,204,21,0.12);
+      color: #facc15;
+    }
+
+    .aqi-poor {
+      background: rgba(248,113,113,0.12);
+      color: #f97373;
+    }
+
+    .aqi-very-poor {
+      background: rgba(239,68,68,0.16);
+      color: #f87171;
+    }
+
+    .aqi-hazardous {
+      background: rgba(148,27,27,0.3);
+      color: #fecaca;
+    }
+
+    .aqi-value {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .aqi-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .saved-cities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .city-pill {
+      border-radius: var(--radius-pill);
+      padding: 4px 9px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: rgba(15,23,42,0.7);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    body.light .city-pill {
+      background: #f9fafb;
+    }
+
+    .city-pill span.remove {
+      font-size: 10px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .alert-card {
+      background: rgba(15,23,42,0.7);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(248,113,113,0.4);
+      padding: 8px 9px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    body.light .alert-card {
+      background: #fef2f2;
+    }
+
+    .alert-title {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-meta {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .alert-desc {
+      font-size: 11px;
+    }
+
+    .empty-state {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+
+    .status-bar {
+      padding: 6px 14px 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34,197,94,0.7);
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+      100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+    }
+
+    .status-right {
+      text-align: right;
+    }
+
+    .link {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .link:hover {
+      text-decoration: underline;
+    }
+
+    .bg-sunny {
+      background: radial-gradient(circle at top, #facc15 0, #f97316 30%, #0f172a 70%);
+    }
+
+    .bg-cloudy {
+      background: radial-gradient(circle at top, #e5e7eb 0, #9ca3af 30%, #020617 70%);
+    }
+
+    .bg-rainy {
+      background: radial-gradient(circle at top, #38bdf8 0, #0ea5e9 30%, #020617 70%);
+    }
+
+    .bg-storm {
+      background: radial-gradient(circle at top, #6366f1 0, #4f46e5 30%, #020617 70%);
+    }
+
+    .bg-snow {
+      background: radial-gradient(circle at top, #e5f2ff 0, #bfdbfe 30%, #020617 70%);
+    }
+
+    .bg-night {
+      background: radial-gradient(circle at top, #0f172a 0, #020617 40%, #000000 80%);
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="app-shell" id="appShell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-cloud-sun"></i>
+        </div>
+        <div>
+          <div class="brand-text-main">DALTON</div>
+          <div class="brand-text-sub">AMPWERA Weather APP</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="pill">
+          <i class="fa-regular fa-circle-dot"></i>
+          <span id="statusLabel">Live • OpenWeatherMap</span>
+        </div>
+        <div class="pill toggle" id="themeToggle">
+          <i class="fa-regular fa-moon" id="themeIcon"></i>
+          <span id="themeLabel">Dark</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <section class="panel">
+        <div class="panel-inner">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="cityInput" type="text" placeholder="Search city (e.g. London, Nairobi, New York)" />
+            </div>
+            <button class="btn" id="searchBtn">
+              <i class="fa-solid fa-arrow-right"></i>
+              Search
+            </button>
+            <button class="btn btn-secondary" id="locateBtn">
+              <i class="fa-solid fa-location-crosshairs"></i>
+              Use GPS
+            </button>
+          </div>
+
+          <div class="current-top">
+            <div class="location-block">
+              <div class="location-name" id="locationName">Loading...</div>
+              <div class="location-meta">
+                <span id="locationCoords">-- • --</span>
+                <span class="chip" id="locationTime">--:--</span>
+                <span class="chip" id="locationTimezone">--</span>
+              </div>
+            </div>
+            <div class="summary-tag" id="summaryTag">
+              Waiting for weather data...
+            </div>
+          </div>
+
+          <div class="weather-main">
+            <div class="temp-block">
+              <div class="temp-now" id="tempNow">--°</div>
+              <div class="temp-feels" id="tempFeels">Feels like --°</div>
+              <div class="condition-text" id="conditionText">--</div>
+            </div>
+            <div class="icon-block">
+              <div class="icon-circle">
+                <img id="weatherIcon" src="" alt="Weather icon" />
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">
+                <i class="fa-solid fa-droplet"></i>
+                Humidity
+              </div>
+              <div class="metric-value" id="humidityValue">--%</div>
+              <div class="metric-sub" id="humiditySub">Comfort level: --</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">
+                <i class="fa-solid fa-wind"></i>
+                Wind
+              </div>
+              <div class="metric-value" id="windValue">-- km/h</div>
+              <div class="metric-sub" id="windSub">Direction: --</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">
+                <i class="fa-solid fa-gauge-high"></i>
+                Pressure
+              </div>
+              <div class="metric-value" id="pressureValue">-- hPa</div>
+              <div class="metric-sub" id="pressureSub">--</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">
+                <i class="fa-solid fa-sun"></i>
+                Sun
+              </div>
+              <div class="metric-value" id="sunValue">-- / --</div>
+              <div class="metric-sub" id="sunSub">Sunrise / Sunset</div>
+            </div>
+          </div>
+
+          <div class="section-title-row">
+            <div class="section-title">Next 24 hours</div>
+            <div class="section-sub" id="hourlyLabel">Hourly forecast</div>
+          </div>
+          <div class="scroll-row" id="hourlyRow"></div>
+
+          <div class="section-title-row">
+            <div class="section-title">7-day outlook</div>
+            <div class="section-sub" id="dailyLabel">Daily highs & lows</div>
+          </div>
+          <div class="scroll-row" id="dailyRow"></div>
+        </div>
+      </section>
+
+      <section class="right-panel">
+        <section class="panel">
+          <div class="panel-inner">
+            <div class="section-title-row">
+              <div class="section-title">Air quality</div>
+              <div class="section-sub" id="aqiUpdated">Updated --</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+              <div>
+                <div class="aqi-value" id="aqiValue">--</div>
+                <div class="aqi-label" id="aqiLabel">--</div>
+              </div>
+              <div id="aqiBadge" class="aqi-badge">
+                <i class="fa-solid fa-circle"></i>
+                <span id="aqiBadgeText">--</span>
+              </div>
+            </div>
+            <div class="metric-sub" id="aqiDetail">
+              Waiting for air quality data...
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-inner">
+            <div class="section-title-row">
+              <div class="section-title">Weather alerts</div>
+              <div class="section-sub" id="alertsLabel">From local authorities</div>
+            </div>
+            <div id="alertsContainer">
+              <div class="empty-state">No active alerts for this location.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-inner">
+            <div class="section-title-row">
+              <div class="section-title">Saved locations</div>
+              <div class="section-sub">Tap to switch • Long press to remove</div>
+            </div>
+            <div class="saved-cities" id="savedCities"></div>
+            <div class="empty-state" id="savedEmpty">No saved cities yet. Save this city from the status bar.</div>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <div class="statusm
